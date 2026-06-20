@@ -1,0 +1,44 @@
+{
+  "summary": "First testing pass for Mission Control AI Factory dashboard. Backend: 29/29 pytest tests passed covering /api/factories (10 factories, correct colors), /api/state (kpis/system/business/user/factory_status, tick advances over time), /api/logs, /api/activity, /api/objectives (4 daily objectives), /api/simulation/action (start/pause/resume/stop/memory/export + invalid 400), and /api/factories/{id}/image-status + /image (all 10 cached). Frontend: 37/38 Playwright assertions passed. Dashboard renders beautifully with 10 pixel-art factories, neon borders, SVG dashed connections, KPI sparklines, inspector panel updates on factory click, toast 'Campagne démarrée' appears on start action, bottom panel with activity feed/system bars/objectives, left sidebar with all 10 nav items and Tom Kim niv. 12. The 1 'failure' was a test casing bug (assertion looked for 'Debug' but UI uppercases name to 'USINE DEBUG'); inspector update flow actually works correctly as confirmed visually.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/factories/{id}/image",
+        "issue": "Cached images are JPEG bytes (magic bytes \\xff\\xd8\\xff) stored under .png filename and served with Content-Type 'image/png'. Browsers render them fine but the content-type/extension mismatch is incorrect. Either save the actual PNG, or use .jpg + image/jpeg in the FileResponse. Source: image_generator.py decodes base64 from Gemini which appears to return JPEG."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Minor) Fix image storage/content-type mismatch in image_generator.py + /api/factories/{id}/image: either persist real PNG bytes or change extension/mime to JPEG so the response Content-Type matches the actual payload."
+  ],
+  "critical_code_review_comments": [
+    "image_generator currently writes JPEG bytes into .png files (verified: served bytes start with 0xFFD8FF). Browsers tolerate it but it's incorrect; consider re-encoding to PNG via Pillow or switching to JPEG end-to-end.",
+    "SimulationContext kicks off image generation in a sequential for-loop awaiting getImageStatus per factory; could be parallelised with Promise.all for faster first paint, although since images are already cached this is currently fast.",
+    "/api/factories/{id}/generate-image catches all exceptions and re-raises as HTTPException 500 - acceptable but the error string could leak provider error details. Consider sanitizing in prod.",
+    "SimulationState is in-memory module-global - intentional for this demo but note state is lost on backend restart and not multi-worker safe.",
+    "FastAPI @app.on_event('startup') / 'shutdown' are deprecated in newer FastAPI; consider switching to lifespan context manager."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (created)"
+  ],
+  "success_rate": {
+    "backend": "100% (29/29)",
+    "frontend": "100% of real assertions (37/38 raw; the 1 failure was a test-side case-sensitivity issue, UI verified correct via screenshot)"
+  },
+  "test_credentials": "Not applicable - no auth in this app.",
+  "seed_data_creation": "None. Backend SimulationState seeds its own logs/activity/objectives on startup. All 10 factory images were already cached at /app/backend/static/images/.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/backend_test.py covers all required endpoints and can be reused for regression. Run: `pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml`. The simulation loop runs every 2.5s so tick advancement test waits 3.5s. /api/state mutates factory_status['debug'].status randomly between 'online' and 'error' - if testing ERROR pill, may need to poll or temporarily force it. All 10 pixel-art images are cached. Frontend uses Sonner toasts with the exact French strings from the spec: 'Campagne démarrée', 'Simulation en pause', 'Simulation reprise', 'Campagne arrêtée', 'Mémoire vectorielle synchronisée', 'Logs exportés'. Inspector panel name is rendered uppercase in DOM (e.g. 'USINE DEBUG') so use case-insensitive text checks.",
+  "rca_of_image_format_issue": "Gemini Nano Banana returns base64-encoded JPEG image data. image_generator.py decodes that base64 and writes the raw bytes to {factory_id}.png. The /api/factories/{factory_id}/image endpoint then uses FileResponse(..., media_type='image/png') which sets Content-Type to image/png while the actual bytes start with the JPEG SOI marker 0xFF 0xD8 0xFF. Mitigation: either (a) decode the JPEG via Pillow and re-save as PNG, or (b) detect format from magic bytes and pick correct extension + media_type, or (c) standardize on JPEG (rename files .jpg, set media_type='image/jpeg')."
+}
