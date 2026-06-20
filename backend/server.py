@@ -493,7 +493,11 @@ async def get_factory_image(factory_id: str):
     path = IMAGES_DIR / f"{factory_id}.png"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Image not generated yet")
-    return FileResponse(path, media_type="image/png")
+    # Detect actual format from magic bytes (Gemini may return JPEG bytes)
+    with path.open("rb") as fh:
+        head = fh.read(4)
+    media = "image/jpeg" if head[:3] == b"\xff\xd8\xff" else "image/png"
+    return FileResponse(path, media_type=media)
 
 
 # ---------------------------------------------------------------------------
