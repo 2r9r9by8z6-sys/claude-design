@@ -81,9 +81,9 @@ export default function LeftSidebar() {
         <div className="flex items-center gap-2">
           <Heart size={14} className="text-[#FF003C]" fill="#FF003C" />
           <div className="flex gap-[2px] flex-1">
-            {Array.from({ length: healthBars }).map((_, i) => (
+            {Array.from({ length: healthBars }, (_, i) => `hb-${i}`).map((id, i) => (
               <div
-                key={i}
+                key={id}
                 className="flex-1 h-3"
                 style={{
                   background: i < filled ? "#00FF41" : "#1f2e4d",

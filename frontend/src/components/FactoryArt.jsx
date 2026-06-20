@@ -176,11 +176,11 @@ function ProspectionArt({ accent = "#00C8FF" }) {
 
       {/* Three cylindrical tanks */}
       {[
-        { cx: 36, h: 18 },
-        { cx: 50, h: 24 },
-        { cx: 64, h: 18 },
+        { id: "left", cx: 36, h: 18 },
+        { id: "center", cx: 50, h: 24 },
+        { id: "right", cx: 64, h: 18 },
       ].map((t, i) => (
-        <g key={i}>
+        <g key={t.id}>
           {/* Tank body */}
           <rect x={t.cx - 4} y={52 - t.h} width="8" height={t.h} fill="#1a4a7a" stroke={accent} strokeWidth="0.4" />
           {/* Top cap */}
@@ -287,7 +287,7 @@ function ScoringArt({ accent = "#FFE600" }) {
         const w = 22 - i * 1.4; // taller bars shorter at top to look like a histogram
         return (
           <rect
-            key={i}
+            key={`gauge-${i}`}
             x={50 - w / 2}
             y={47 + i * 3}
             width={w}
@@ -371,8 +371,8 @@ function ValidationArt({ accent = "#FF9500" }) {
       <polygon points="28,42 72,42 75,39 25,39" fill="#3a2408" stroke={accent} strokeWidth="0.3" />
 
       {/* Crenellated battlements */}
-      {[28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68].map((x, i) => (
-        <rect key={i} x={x} y={38} width="2.6" height="2" fill="#3a2408" stroke={accent} strokeWidth="0.3" />
+      {[28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68].map((x) => (
+        <rect key={`battlement-${x}`} x={x} y={38} width="2.6" height="2" fill="#3a2408" stroke={accent} strokeWidth="0.3" />
       ))}
 
       {/* Big hand symbol on top */}
@@ -494,7 +494,7 @@ function CodeArt({ accent = "#7CFF00" }) {
       <rect x="56" y="48" width="18" height="20" fill="#0a1808" stroke={accent} strokeWidth="0.4" />
       {/* Rack slots */}
       {[0, 1, 2, 3, 4].map((i) => (
-        <g key={i}>
+        <g key={`rack-${i}`}>
           <rect x="57" y={50 + i * 3.5} width="16" height="2.4" fill="#1a3014" stroke={accent} strokeWidth="0.2" />
           <circle cx="58" cy={51.2 + i * 3.5} r="0.4" fill={accent} className="anim-flicker" style={{ animationDelay: `${i * 0.3}s` }} />
           <circle cx="59.5" cy={51.2 + i * 3.5} r="0.4" fill="#00FF41" />

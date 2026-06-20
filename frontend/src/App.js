@@ -4,6 +4,16 @@ import { Toaster } from "sonner";
 import Dashboard from "@/pages/Dashboard";
 import { SimulationProvider } from "@/context/SimulationContext";
 
+const TOAST_OPTIONS = {
+  style: {
+    background: "#0A0E17",
+    border: "1px solid #00FF41",
+    color: "#E4FBFF",
+    fontFamily: "'JetBrains Mono', monospace",
+    borderRadius: 0,
+  },
+};
+
 function App() {
   return (
     <div className="App">
@@ -14,19 +24,7 @@ function App() {
             <Route path="*" element={<Dashboard />} />
           </Routes>
         </BrowserRouter>
-        <Toaster
-          theme="dark"
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: "#0A0E17",
-              border: "1px solid #00FF41",
-              color: "#E4FBFF",
-              fontFamily: "'JetBrains Mono', monospace",
-              borderRadius: 0,
-            },
-          }}
-        />
+        <Toaster theme="dark" position="bottom-right" toastOptions={TOAST_OPTIONS} />
       </SimulationProvider>
     </div>
   );

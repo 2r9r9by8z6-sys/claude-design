@@ -113,20 +113,16 @@ export default function TopBar() {
             <span
               className="w-2 h-2 rounded-full"
               style={{
-                background: state?.mode === "active" ? "#00FF41" : state?.mode === "paused" ? "#FFE600" : "#FF003C",
-                boxShadow: `0 0 8px ${
-                  state?.mode === "active" ? "#00FF41" : state?.mode === "paused" ? "#FFE600" : "#FF003C"
-                }`,
+                background: color,
+                boxShadow: `0 0 8px ${color}`,
               }}
             />
             <span
               className="text-xs font-display tracking-widest uppercase"
-              style={{
-                color: state?.mode === "active" ? "#00FF41" : state?.mode === "paused" ? "#FFE600" : "#FF003C",
-              }}
+              style={{ color }}
               data-testid="campaign-mode-label"
             >
-              {state?.mode === "active" ? "Campagne active" : state?.mode === "paused" ? "En pause" : "Arrêté"}
+              {modeLabel(mode)}
             </span>
           </div>
         </div>
