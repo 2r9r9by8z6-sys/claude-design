@@ -6,8 +6,6 @@ import {
   fetchActivity,
   fetchObjectives,
   postAction,
-  generateImage,
-  getImageStatus,
 } from "@/api/client";
 import { toast } from "sonner";
 
@@ -30,26 +28,6 @@ async function pollAll() {
   return Promise.all([fetchState(), fetchLogs(20), fetchActivity(10), fetchObjectives()]);
 }
 
-async function ensureFactoryImage(factory, setImages, cancelledRef) {
-  const status = await getImageStatus(factory.id).catch((err) => {
-    console.warn(`image-status failed for ${factory.id}`, err);
-    return { available: false };
-  });
-  if (cancelledRef.current) return;
-  if (status.available) {
-    setImages((prev) => ({ ...prev, [factory.id]: status }));
-    return;
-  }
-  generateImage(factory.id)
-    .then((res) => {
-      if (cancelledRef.current) return;
-      setImages((prev) => ({ ...prev, [factory.id]: res }));
-    })
-    .catch((err) => {
-      console.warn(`image generation failed for ${factory.id}`, err);
-    });
-}
-
 export function SimulationProvider({ children }) {
   const [factories, setFactories] = useState([]);
   const [state, setState] = useState(null);
@@ -57,7 +35,6 @@ export function SimulationProvider({ children }) {
   const [activity, setActivity] = useState([]);
   const [objectives, setObjectives] = useState([]);
   const [selectedFactoryId, setSelectedFactoryId] = useState("prospection");
-  const [images, setImages] = useState({});
   const [activePage, setActivePage] = useState("dashboard");
 
   // Initial load
@@ -72,10 +49,6 @@ export function SimulationProvider({ children }) {
         setLogs(lg);
         setActivity(ac);
         setObjectives(ob);
-        for (const f of fs) {
-          if (cancelledRef.current) return;
-          await ensureFactoryImage(f, setImages, cancelledRef);
-        }
       } catch (err) {
         console.error("Initial dashboard load failed", err);
         toast.error("Erreur de chargement initial");
@@ -122,14 +95,13 @@ export function SimulationProvider({ children }) {
       logs,
       activity,
       objectives,
-      images,
       selectedFactoryId,
       setSelectedFactoryId,
       activePage,
       setActivePage,
       triggerAction,
     }),
-    [factories, state, logs, activity, objectives, images, selectedFactoryId, activePage, triggerAction]
+    [factories, state, logs, activity, objectives, selectedFactoryId, activePage, triggerAction]
   );
 
   return <SimulationContext.Provider value={value}>{children}</SimulationContext.Provider>;
