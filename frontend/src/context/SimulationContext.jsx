@@ -13,6 +13,43 @@ import { toast } from "sonner";
 
 const SimulationContext = createContext(null);
 
+const ACTION_LABELS = {
+  start: "Campagne démarrée",
+  pause: "Simulation en pause",
+  resume: "Simulation reprise",
+  stop: "Campagne arrêtée",
+  memory: "Mémoire vectorielle synchronisée",
+  export: "Logs exportés",
+};
+
+async function loadAll() {
+  return Promise.all([fetchFactories(), fetchState(), fetchLogs(20), fetchActivity(10), fetchObjectives()]);
+}
+
+async function pollAll() {
+  return Promise.all([fetchState(), fetchLogs(20), fetchActivity(10), fetchObjectives()]);
+}
+
+async function ensureFactoryImage(factory, setImages, cancelledRef) {
+  const status = await getImageStatus(factory.id).catch((err) => {
+    console.warn(`image-status failed for ${factory.id}`, err);
+    return { available: false };
+  });
+  if (cancelledRef.current) return;
+  if (status.available) {
+    setImages((prev) => ({ ...prev, [factory.id]: status }));
+    return;
+  }
+  generateImage(factory.id)
+    .then((res) => {
+      if (cancelledRef.current) return;
+      setImages((prev) => ({ ...prev, [factory.id]: res }));
+    })
+    .catch((err) => {
+      console.warn(`image generation failed for ${factory.id}`, err);
+    });
+}
+
 export function SimulationProvider({ children }) {
   const [factories, setFactories] = useState([]);
   const [state, setState] = useState(null);
@@ -20,52 +57,32 @@ export function SimulationProvider({ children }) {
   const [activity, setActivity] = useState([]);
   const [objectives, setObjectives] = useState([]);
   const [selectedFactoryId, setSelectedFactoryId] = useState("prospection");
-  const [images, setImages] = useState({}); // id -> {available, url}
+  const [images, setImages] = useState({});
   const [activePage, setActivePage] = useState("dashboard");
 
   // Initial load
   useEffect(() => {
-    let cancelled = false;
+    const cancelledRef = { current: false };
     (async () => {
       try {
-        const [fs, st, lg, ac, ob] = await Promise.all([
-          fetchFactories(),
-          fetchState(),
-          fetchLogs(20),
-          fetchActivity(10),
-          fetchObjectives(),
-        ]);
-        if (cancelled) return;
+        const [fs, st, lg, ac, ob] = await loadAll();
+        if (cancelledRef.current) return;
         setFactories(fs);
         setState(st);
         setLogs(lg);
         setActivity(ac);
         setObjectives(ob);
-
-        // kick off image generation in parallel for each factory
         for (const f of fs) {
-          const status = await getImageStatus(f.id).catch(() => ({ available: false }));
-          if (cancelled) return;
-          if (status.available) {
-            setImages((prev) => ({ ...prev, [f.id]: status }));
-          } else {
-            // Fire-and-forget generation; backend caches result
-            generateImage(f.id)
-              .then((res) => {
-                setImages((prev) => ({ ...prev, [f.id]: res }));
-              })
-              .catch(() => {
-                /* fallback handled in UI */
-              });
-          }
+          if (cancelledRef.current) return;
+          await ensureFactoryImage(f, setImages, cancelledRef);
         }
-      } catch (e) {
-        console.error("init failed", e);
+      } catch (err) {
+        console.error("Initial dashboard load failed", err);
         toast.error("Erreur de chargement initial");
       }
     })();
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
     };
   }, []);
 
@@ -73,13 +90,13 @@ export function SimulationProvider({ children }) {
   useEffect(() => {
     const tick = async () => {
       try {
-        const [st, lg, ac, ob] = await Promise.all([fetchState(), fetchLogs(20), fetchActivity(10), fetchObjectives()]);
+        const [st, lg, ac, ob] = await pollAll();
         setState(st);
         setLogs(lg);
         setActivity(ac);
         setObjectives(ob);
-      } catch (e) {
-        // silent fail; will retry
+      } catch (err) {
+        console.warn("Polling tick failed, will retry", err);
       }
     };
     const id = setInterval(tick, 2000);
@@ -89,19 +106,12 @@ export function SimulationProvider({ children }) {
   const triggerAction = useCallback(async (action) => {
     try {
       const res = await postAction(action);
-      const labels = {
-        start: "Campagne démarrée",
-        pause: "Simulation en pause",
-        resume: "Simulation reprise",
-        stop: "Campagne arrêtée",
-        memory: "Mémoire vectorielle synchronisée",
-        export: "Logs exportés",
-      };
-      toast.success(labels[action] || `Action: ${action}`);
+      toast.success(ACTION_LABELS[action] || `Action: ${action}`);
       return res;
-    } catch (e) {
+    } catch (err) {
+      console.error("Action failed", action, err);
       toast.error("Action échouée");
-      throw e;
+      throw err;
     }
   }, []);
 

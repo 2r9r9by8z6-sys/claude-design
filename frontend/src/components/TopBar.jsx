@@ -4,6 +4,30 @@ import { useSimulation } from "@/context/SimulationContext";
 
 const fmt2 = (n) => String(n).padStart(2, "0");
 
+const MODE_COLOR = {
+  active: "#00FF41",
+  paused: "#FFE600",
+  stopped: "#FF003C",
+};
+const MODE_LABEL = {
+  active: "Campagne active",
+  paused: "En pause",
+  stopped: "Arrêté",
+};
+const modeColor = (mode) => MODE_COLOR[mode] || "#FF003C";
+const modeLabel = (mode) => MODE_LABEL[mode] || "Arrêté";
+
+const BATTERY_LEVELS = [
+  { id: "b0", color: "#00FF41" },
+  { id: "b1", color: "#00FF41" },
+  { id: "b2", color: "#00FF41" },
+  { id: "b3", color: "#00FF41" },
+  { id: "b4", color: "#00FF41" },
+  { id: "b5", color: "#00FF41" },
+  { id: "b6", color: "#FFE600" },
+  { id: "b7", color: "#1f2e4d", off: true },
+];
+
 function Clock() {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -24,14 +48,14 @@ function BatteryBars() {
   return (
     <div className="flex flex-col gap-1 items-end font-mono text-[9px] text-[#6B7A99]">
       <div className="flex gap-[2px]">
-        {Array.from({ length: 8 }).map((_, i) => (
+        {BATTERY_LEVELS.map((cell) => (
           <div
-            key={i}
+            key={cell.id}
             className="w-3 h-3"
             style={{
-              background: i < 6 ? "#00FF41" : i < 7 ? "#FFE600" : "#1f2e4d",
-              boxShadow: i < 7 ? "0 0 4px currentColor" : "none",
-              color: i < 6 ? "#00FF41" : "#FFE600",
+              background: cell.color,
+              boxShadow: cell.off ? "none" : "0 0 4px currentColor",
+              color: cell.color,
             }}
           />
         ))}
@@ -62,6 +86,8 @@ function ActionBtn({ icon: Icon, label, sub, color = "#00FF41", onClick, testid 
 
 export default function TopBar() {
   const { triggerAction, state } = useSimulation();
+  const mode = state?.mode;
+  const color = modeColor(mode);
 
   return (
     <header

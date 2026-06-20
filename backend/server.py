@@ -164,13 +164,7 @@ class SimulationState:
         )
         self.activity = self.activity[:20]
 
-    def step(self) -> None:
-        """Advance the simulation by one tick."""
-        if self.mode != "active":
-            return
-        self.tick += 1
-
-        # KPIs evolve
+    def _tick_kpis(self) -> None:
         if random.random() < 0.7:
             inc = random.randint(1, 5)
             self.prospects_traites += inc
@@ -184,59 +178,78 @@ class SimulationState:
         if random.random() < 0.15:
             self.agents_actifs = max(1, min(self.agents_total, self.agents_actifs + random.choice([-1, 1])))
 
-        # System metrics
+    def _tick_system(self) -> None:
         self.cpu = max(5, min(95, self.cpu + random.randint(-5, 5)))
         self.memoire = max(10, min(95, self.memoire + random.randint(-3, 3)))
         self.disque = max(5, min(95, self.disque + random.randint(-2, 2)))
         self.reseau = max(5, min(95, self.reseau + random.randint(-4, 4)))
 
-        # Business
+    def _tick_business(self) -> None:
         if random.random() < 0.3:
-            self.business_progress = min(self.business_target, self.business_progress + round(random.uniform(0.5, 4.0), 1))
+            self.business_progress = min(
+                self.business_target,
+                self.business_progress + round(random.uniform(0.5, 4.0), 1),
+            )
         if random.random() < 0.4:
             self.xp_current = min(self.xp_next, self.xp_current + random.randint(5, 25))
 
-        # Factory charge + success rate
-        for fid, fs in self.factory_status.items():
+    def _tick_factories(self) -> None:
+        for fs in self.factory_status.values():
             fs["charge"] = max(10, min(99, fs["charge"] + random.randint(-4, 4)))
             fs["last_run_sec"] = max(1, fs["last_run_sec"] + random.choice([-30, -10, 10, 30, 60]))
             if random.random() < 0.05:
-                fs["success_rate"] = round(max(85.0, min(99.9, fs["success_rate"] + random.uniform(-0.3, 0.3))), 1)
-
+                fs["success_rate"] = round(
+                    max(85.0, min(99.9, fs["success_rate"] + random.uniform(-0.3, 0.3))),
+                    1,
+                )
         # Occasionally trigger Debug bug
         if random.random() < 0.06:
             self.factory_status["debug"]["status"] = "error"
         elif random.random() < 0.4:
             self.factory_status["debug"]["status"] = "online"
 
-        # Random log
-        if random.random() < 0.55:
-            choices = [
-                ("prospection", "Nouveau prospect identifié"),
-                ("analyse", "Site web analysé - score calculé"),
-                ("scoring", "Pondération recalibrée"),
-                ("mail", "Email généré - en attente validation"),
-                ("validation", "Email validé par humain"),
-                ("followup", "Réponse détectée - thread mis à jour"),
-                ("code", "Module code-gen exécuté avec succès"),
-                ("debug", "Erreur intermittente détectée"),
-                ("memoire", "Nœud mémoire indexé"),
-                ("hq", "Heartbeat système OK"),
-            ]
-            src, msg = random.choice(choices)
-            level = "error" if src == "debug" and random.random() < 0.3 else "info"
-            self.add_log(src, msg, level)
+    def _tick_logs(self) -> None:
+        if random.random() >= 0.55:
+            return
+        choices = [
+            ("prospection", "Nouveau prospect identifié"),
+            ("analyse", "Site web analysé - score calculé"),
+            ("scoring", "Pondération recalibrée"),
+            ("mail", "Email généré - en attente validation"),
+            ("validation", "Email validé par humain"),
+            ("followup", "Réponse détectée - thread mis à jour"),
+            ("code", "Module code-gen exécuté avec succès"),
+            ("debug", "Erreur intermittente détectée"),
+            ("memoire", "Nœud mémoire indexé"),
+            ("hq", "Heartbeat système OK"),
+        ]
+        src, msg = random.choice(choices)
+        level = "error" if src == "debug" and random.random() < 0.3 else "info"
+        self.add_log(src, msg, level)
 
-        # Random activity
-        if random.random() < 0.25:
-            choices = [
-                ("prospection", "PROSPECTION", f"{random.randint(5, 50)} prospects trouvés"),
-                ("analyse", "ANALYSE SITE", f"{random.randint(2, 12)} sites analysés"),
-                ("scoring", "SCORING", f"Score moyen: {self.score_moyen}/100"),
-                ("mail", "EMAILS", f"{self.emails_a_valider} emails en attente"),
-                ("followup", "FOLLOW-UP", f"{random.randint(1, 8)} réponses reçues"),
-            ]
-            self.add_activity(*random.choice(choices))
+    def _tick_activity(self) -> None:
+        if random.random() >= 0.25:
+            return
+        choices = [
+            ("prospection", "PROSPECTION", f"{random.randint(5, 50)} prospects trouvés"),
+            ("analyse", "ANALYSE SITE", f"{random.randint(2, 12)} sites analysés"),
+            ("scoring", "SCORING", f"Score moyen: {self.score_moyen}/100"),
+            ("mail", "EMAILS", f"{self.emails_a_valider} emails en attente"),
+            ("followup", "FOLLOW-UP", f"{random.randint(1, 8)} réponses reçues"),
+        ]
+        self.add_activity(*random.choice(choices))
+
+    def step(self) -> None:
+        """Advance the simulation by one tick."""
+        if self.mode != "active":
+            return
+        self.tick += 1
+        self._tick_kpis()
+        self._tick_system()
+        self._tick_business()
+        self._tick_factories()
+        self._tick_logs()
+        self._tick_activity()
 
 
 STATE = SimulationState()

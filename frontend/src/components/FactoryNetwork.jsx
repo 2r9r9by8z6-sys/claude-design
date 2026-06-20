@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useEffect } from "react";
 import FactoryCard from "@/components/FactoryCard";
 import { useSimulation } from "@/context/SimulationContext";
 
-// Logical (0..1) positions of each module on the map.
+// ----- Constants ------------------------------------------------------------
 const LAYOUT = {
   hq: { x: 0.5, y: 0.18 },
   prospection: { x: 0.1, y: 0.55 },
@@ -16,27 +16,26 @@ const LAYOUT = {
   memoire: { x: 0.84, y: 0.88 },
 };
 
-// Pairs of (from, to) factory ids defining the cable network.
 const CABLES = [
-  { from: "hq", to: "prospection", color: "#00FF41" },
-  { from: "hq", to: "analyse", color: "#00FF41" },
-  { from: "hq", to: "scoring", color: "#00FF41" },
-  { from: "hq", to: "mail", color: "#00FF41" },
-  { from: "hq", to: "validation", color: "#FFB200" },
-  { from: "prospection", to: "analyse", color: "#00FF41" },
-  { from: "analyse", to: "scoring", color: "#00FF41" },
-  { from: "scoring", to: "mail", color: "#00FF41" },
-  { from: "mail", to: "validation", color: "#FFB200" },
-  { from: "prospection", to: "followup", color: "#00E0FF" },
-  { from: "analyse", to: "code", color: "#7CFF00" },
-  { from: "scoring", to: "debug", color: "#FF003C" },
-  { from: "mail", to: "memoire", color: "#C77DFF" },
-  { from: "followup", to: "code", color: "#00FF41" },
-  { from: "code", to: "debug", color: "#00FF41" },
-  { from: "debug", to: "memoire", color: "#00FF41" },
+  { id: "hq-prospection", from: "hq", to: "prospection", color: "#00FF41" },
+  { id: "hq-analyse", from: "hq", to: "analyse", color: "#00FF41" },
+  { id: "hq-scoring", from: "hq", to: "scoring", color: "#00FF41" },
+  { id: "hq-mail", from: "hq", to: "mail", color: "#00FF41" },
+  { id: "hq-validation", from: "hq", to: "validation", color: "#FFB200" },
+  { id: "prospection-analyse", from: "prospection", to: "analyse", color: "#00FF41" },
+  { id: "analyse-scoring", from: "analyse", to: "scoring", color: "#00FF41" },
+  { id: "scoring-mail", from: "scoring", to: "mail", color: "#00FF41" },
+  { id: "mail-validation", from: "mail", to: "validation", color: "#FFB200" },
+  { id: "prospection-followup", from: "prospection", to: "followup", color: "#00E0FF" },
+  { id: "analyse-code", from: "analyse", to: "code", color: "#7CFF00" },
+  { id: "scoring-debug", from: "scoring", to: "debug", color: "#FF003C" },
+  { id: "mail-memoire", from: "mail", to: "memoire", color: "#C77DFF" },
+  { id: "followup-code", from: "followup", to: "code", color: "#00FF41" },
+  { id: "code-debug", from: "code", to: "debug", color: "#00FF41" },
+  { id: "debug-memoire", from: "debug", to: "memoire", color: "#00FF41" },
 ];
 
-// Build an L-shaped pipe path with rounded corners for nicer visuals.
+// ----- Helpers --------------------------------------------------------------
 function cablePath(a, b, w, h) {
   const x1 = a.x * w;
   const y1 = a.y * h;
@@ -44,9 +43,7 @@ function cablePath(a, b, w, h) {
   const y2 = b.y * h;
   const dx = Math.abs(x1 - x2);
   const dy = Math.abs(y1 - y2);
-  if (dy < 14 || dx < 14) {
-    return `M ${x1} ${y1} L ${x2} ${y2}`;
-  }
+  if (dy < 14 || dx < 14) return `M ${x1} ${y1} L ${x2} ${y2}`;
   const midY = (y1 + y2) / 2;
   const r = 14;
   const sgnX = x2 > x1 ? 1 : -1;
@@ -61,84 +58,145 @@ function cablePath(a, b, w, h) {
   ].join(" ");
 }
 
-// --------------------------------------------------------------------------
-// Rich pixel-art background: distant towers, trees, roads, lamps, debris.
-// All positions are deterministic so the scene stays stable across rerenders.
-// --------------------------------------------------------------------------
+function mulberry32(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+// ----- Background sub-builders ---------------------------------------------
+const TOWER_ZONES = [
+  { xMin: 0.0, xMax: 0.12, yMin: 0.18, yMax: 0.32 },
+  { xMin: 0.88, xMax: 1.0, yMin: 0.18, yMax: 0.32 },
+  { xMin: 0.0, xMax: 0.1, yMin: 0.66, yMax: 0.78 },
+  { xMin: 0.9, xMax: 1.0, yMin: 0.66, yMax: 0.78 },
+  { xMin: 0.0, xMax: 1.0, yMin: 0.0, yMax: 0.08 },
+  { xMin: 0.0, xMax: 1.0, yMin: 0.36, yMax: 0.42 },
+  { xMin: 0.0, xMax: 1.0, yMin: 0.7, yMax: 0.76 },
+  { xMin: 0.0, xMax: 1.0, yMin: 0.96, yMax: 1.0 },
+];
+
+function buildTowers(rnd, width, height) {
+  const out = [];
+  TOWER_ZONES.forEach((z, zi) => {
+    const count = 6 + Math.floor(rnd() * 4);
+    for (let i = 0; i < count; i++) {
+      const accentRoll = rnd();
+      out.push({
+        key: `tower-${zi}-${i}`,
+        x: (z.xMin + rnd() * (z.xMax - z.xMin)) * width,
+        y: (z.yMin + rnd() * (z.yMax - z.yMin)) * height,
+        w: 10 + Math.floor(rnd() * 18),
+        h: 14 + Math.floor(rnd() * 30),
+        litWindows: Math.floor(rnd() * 6),
+        accent: accentRoll > 0.85 ? "#00E0FF" : accentRoll > 0.7 ? "#FFE600" : "#00FF41",
+      });
+    }
+  });
+  return out;
+}
+
+function buildTrees(rnd, width, height) {
+  return Array.from({ length: 38 }, (_, i) => ({
+    key: `tree-${i}`,
+    x: rnd() * width,
+    y: 0.12 * height + rnd() * 0.78 * height,
+    s: 3 + Math.floor(rnd() * 4),
+  }));
+}
+
+function buildLamps(rnd, width, height) {
+  return Array.from({ length: 22 }, (_, i) => ({
+    key: `lamp-${i}`,
+    x: rnd() * width,
+    y: 0.1 * height + rnd() * 0.85 * height,
+    color: rnd() > 0.5 ? "#FFD37A" : "#00FF41",
+    delay: (i % 5) * 0.3,
+  }));
+}
+
+function buildDebris(rnd, width, height) {
+  return Array.from({ length: 60 }, (_, i) => ({
+    key: `debris-${i}`,
+    x: rnd() * width,
+    y: rnd() * height,
+    s: 1 + Math.floor(rnd() * 2),
+    a: 0.04 + rnd() * 0.12,
+  }));
+}
+
+function buildRoads(width, height) {
+  return Array.from({ length: 6 }, (_, i) => ({
+    key: `road-${i}`,
+    x1: 0,
+    y1: (0.35 + i * 0.1) * height,
+    x2: width,
+    y2: (0.35 + i * 0.1) * height,
+  }));
+}
+
+// ----- Background sub-components -------------------------------------------
+function TowerSprite({ t }) {
+  const rows = Math.floor(t.h / 4);
+  const cols = Math.floor(t.w / 4);
+  const wins = [];
+  for (let n = 0; n < t.litWindows; n++) {
+    const wx = t.x + 1 + Math.floor((n * 7) % (cols - 1)) * 3;
+    const wy = t.y + 2 + Math.floor((n * 11) % (rows - 1)) * 3;
+    wins.push(<rect key={`w-${n}`} x={wx} y={wy} width={2} height={2} fill={t.accent} opacity={0.85} />);
+  }
+  return (
+    <g>
+      <rect x={t.x} y={t.y} width={t.w} height={t.h} fill="#070b15" opacity="0.95" />
+      <rect x={t.x} y={t.y} width={t.w} height={t.h} fill="none" stroke="#0f1730" strokeWidth="1" />
+      <rect x={t.x + t.w / 2 - 1} y={t.y - 4} width={2} height={4} fill="#0f1730" />
+      <rect x={t.x + t.w / 2} y={t.y - 6} width={1} height={2} fill={t.accent} opacity="0.6" />
+      {wins}
+    </g>
+  );
+}
+
+function TreeSprite({ t }) {
+  return (
+    <g opacity="0.55">
+      <polygon
+        points={`${t.x},${t.y - t.s * 1.5} ${t.x - t.s},${t.y} ${t.x + t.s},${t.y}`}
+        fill="#0a3a1a"
+      />
+      <rect x={t.x - 0.5} y={t.y} width={1} height={t.s * 0.6} fill="#1a0e05" />
+    </g>
+  );
+}
+
+function LampSprite({ l }) {
+  return (
+    <g filter="url(#bg-glow)">
+      <circle cx={l.x} cy={l.y} r={1.6} fill={l.color} opacity="0.9">
+        <animate
+          attributeName="opacity"
+          values="0.4;1;0.4"
+          dur="3s"
+          repeatCount="indefinite"
+          begin={`${l.delay}s`}
+        />
+      </circle>
+      <rect x={l.x - 0.4} y={l.y + 1} width={0.8} height={6} fill="#1a2240" opacity="0.6" />
+    </g>
+  );
+}
+
 function BackgroundDecor({ width, height }) {
   const items = useMemo(() => {
-    const rnd = (seed) => {
-      let s = seed;
-      return () => {
-        s = (s * 9301 + 49297) % 233280;
-        return s / 233280;
-      };
+    const rnd = mulberry32(42);
+    return {
+      towers: buildTowers(rnd, width, height),
+      trees: buildTrees(rnd, width, height),
+      lamps: buildLamps(rnd, width, height),
+      debris: buildDebris(rnd, width, height),
+      roads: buildRoads(width, height),
     };
-    const r = rnd(42);
-
-    const buildings = [];
-    // Distant tower silhouettes - placed in negative space around the factories
-    const towerZones = [
-      { xMin: 0.0, xMax: 0.12, yMin: 0.18, yMax: 0.32 },
-      { xMin: 0.88, xMax: 1.0, yMin: 0.18, yMax: 0.32 },
-      { xMin: 0.0, xMax: 0.1, yMin: 0.66, yMax: 0.78 },
-      { xMin: 0.9, xMax: 1.0, yMin: 0.66, yMax: 0.78 },
-      { xMin: 0.0, xMax: 1.0, yMin: 0.0, yMax: 0.08 },
-      { xMin: 0.0, xMax: 1.0, yMin: 0.36, yMax: 0.42 },
-      { xMin: 0.0, xMax: 1.0, yMin: 0.7, yMax: 0.76 },
-      { xMin: 0.0, xMax: 1.0, yMin: 0.96, yMax: 1.0 },
-    ];
-    towerZones.forEach((z, zi) => {
-      const count = 6 + Math.floor(r() * 4);
-      for (let i = 0; i < count; i++) {
-        buildings.push({
-          x: (z.xMin + r() * (z.xMax - z.xMin)) * width,
-          y: (z.yMin + r() * (z.yMax - z.yMin)) * height,
-          w: 10 + Math.floor(r() * 18),
-          h: 14 + Math.floor(r() * 30),
-          litWindows: Math.floor(r() * 6),
-          accent: r() > 0.85 ? "#00E0FF" : r() > 0.7 ? "#FFE600" : "#00FF41",
-          zi,
-        });
-      }
-    });
-
-    const trees = [];
-    for (let i = 0; i < 38; i++) {
-      trees.push({
-        x: r() * width,
-        y: 0.12 * height + r() * 0.78 * height,
-        s: 3 + Math.floor(r() * 4),
-      });
-    }
-
-    const lamps = [];
-    for (let i = 0; i < 22; i++) {
-      lamps.push({
-        x: r() * width,
-        y: 0.1 * height + r() * 0.85 * height,
-        color: r() > 0.5 ? "#FFD37A" : "#00FF41",
-      });
-    }
-
-    const debris = [];
-    for (let i = 0; i < 60; i++) {
-      debris.push({
-        x: r() * width,
-        y: r() * height,
-        s: 1 + Math.floor(r() * 2),
-        a: 0.04 + r() * 0.12,
-      });
-    }
-
-    const roads = [];
-    // Horizontal floor lines
-    for (let i = 0; i < 6; i++) {
-      const y = (0.35 + i * 0.1) * height;
-      roads.push({ x1: 0, y1: y, x2: width, y2: y, w: 1, a: 0.04 });
-    }
-
-    return { buildings, trees, lamps, debris, roads };
   }, [width, height]);
 
   return (
@@ -162,97 +220,117 @@ function BackgroundDecor({ width, height }) {
         </filter>
       </defs>
 
-      {/* Ground texture */}
       <rect width={width} height={height} fill="url(#floor-grid)" />
       <rect width={width} height={height} fill="url(#floor-vignette)" />
 
-      {/* Floor perspective lines */}
-      {items.roads.map((r, i) => (
-        <line
-          key={i}
-          x1={r.x1}
-          y1={r.y1}
-          x2={r.x2}
-          y2={r.y2}
-          stroke="#00FF41"
-          strokeOpacity={r.a}
-          strokeWidth={r.w}
-          strokeDasharray="3 6"
-        />
+      {items.roads.map((r) => (
+        <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke="#00FF41" strokeOpacity="0.04" strokeWidth="1" strokeDasharray="3 6" />
       ))}
 
-      {/* Static pixel debris */}
-      {items.debris.map((d, i) => (
-        <rect
-          key={i}
-          x={d.x}
-          y={d.y}
-          width={d.s}
-          height={d.s}
-          fill="#00FF41"
-          opacity={d.a}
-        />
+      {items.debris.map((d) => (
+        <rect key={d.key} x={d.x} y={d.y} width={d.s} height={d.s} fill="#00FF41" opacity={d.a} />
       ))}
 
-      {/* Distant towers with lit windows */}
-      {items.buildings.map((b, i) => {
-        const rows = Math.floor(b.h / 4);
-        const cols = Math.floor(b.w / 4);
-        const wins = [];
-        for (let n = 0; n < b.litWindows; n++) {
-          const wx = b.x + 1 + Math.floor((n * 7) % (cols - 1)) * 3;
-          const wy = b.y + 2 + Math.floor((n * 11) % (rows - 1)) * 3;
-          wins.push(
-            <rect key={n} x={wx} y={wy} width={2} height={2} fill={b.accent} opacity={0.85} />
-          );
-        }
-        return (
-          <g key={i}>
-            <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="#070b15" opacity="0.95" />
-            <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="none" stroke="#0f1730" strokeWidth="1" />
-            <rect x={b.x + b.w / 2 - 1} y={b.y - 4} width={2} height={4} fill="#0f1730" />
-            <rect x={b.x + b.w / 2} y={b.y - 6} width={1} height={2} fill={b.accent} opacity="0.6" />
-            {wins}
-          </g>
-        );
-      })}
-
-      {/* Tiny trees */}
-      {items.trees.map((t, i) => (
-        <g key={i} opacity="0.55">
-          <polygon
-            points={`${t.x},${t.y - t.s * 1.5} ${t.x - t.s},${t.y} ${t.x + t.s},${t.y}`}
-            fill="#0a3a1a"
-          />
-          <rect x={t.x - 0.5} y={t.y} width={1} height={t.s * 0.6} fill="#1a0e05" />
-        </g>
+      {items.towers.map((t) => (
+        <TowerSprite key={t.key} t={t} />
       ))}
 
-      {/* Lamp posts (tiny pulsing dots) */}
-      {items.lamps.map((l, i) => (
-        <g key={i} filter="url(#bg-glow)">
-          <circle cx={l.x} cy={l.y} r={1.6} fill={l.color} opacity="0.9">
-            <animate attributeName="opacity" values="0.4;1;0.4" dur="3s" repeatCount="indefinite" begin={`${(i % 5) * 0.3}s`} />
-          </circle>
-          <rect x={l.x - 0.4} y={l.y + 1} width={0.8} height={6} fill="#1a2240" opacity="0.6" />
-        </g>
+      {items.trees.map((t) => (
+        <TreeSprite key={t.key} t={t} />
+      ))}
+
+      {items.lamps.map((l) => (
+        <LampSprite key={l.key} l={l} />
       ))}
     </svg>
   );
 }
 
-// --------------------------------------------------------------------------
-// Cable network: thick, glowing, layered SVG paths with animated energy.
-// --------------------------------------------------------------------------
+// ----- Cable sub-components -------------------------------------------------
+function CableCasing({ paths }) {
+  return paths.map((p) => (
+    <path
+      key={`case-${p.id}`}
+      d={p.d}
+      stroke="#021606"
+      strokeWidth="9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      opacity="0.95"
+    />
+  ));
+}
+
+function CableGlow({ paths, width, filter, opacity }) {
+  return paths.map((p) => (
+    <path
+      key={`glow-${width}-${p.id}`}
+      d={p.d}
+      stroke={p.color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      opacity={opacity}
+      filter={filter}
+    />
+  ));
+}
+
+function CableCore({ paths }) {
+  return paths.map((p) => (
+    <path
+      key={`core-${p.id}`}
+      d={p.d}
+      stroke={p.color}
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ));
+}
+
+function CablePulse({ paths }) {
+  return paths.map((p, i) => (
+    <path
+      key={`pulse-${p.id}`}
+      d={p.d}
+      stroke="#E8FFE8"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      fill="none"
+      strokeDasharray="2 28"
+      className="anim-dash-fast"
+      style={{ animationDelay: `${(i % 5) * 0.25}s` }}
+    />
+  ));
+}
+
+function CablePacket({ p, dur }) {
+  return (
+    <g>
+      <circle r="3.5" fill="#FFFFFF" filter="url(#cable-glow)">
+        <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={p.d} />
+      </circle>
+      <circle r="1.8" fill={p.color}>
+        <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={p.d} />
+      </circle>
+    </g>
+  );
+}
+
 function CableLayer({ width, height }) {
-  const paths = useMemo(() => {
-    return CABLES.map((c) => {
-      const a = LAYOUT[c.from];
-      const b = LAYOUT[c.to];
-      const d = cablePath(a, b, width, height);
-      return { ...c, d };
-    });
-  }, [width, height]);
+  const paths = useMemo(
+    () =>
+      CABLES.map((c) => {
+        const a = LAYOUT[c.from];
+        const b = LAYOUT[c.to];
+        return { ...c, d: cablePath(a, b, width, height) };
+      }),
+    [width, height]
+  );
 
   return (
     <svg
@@ -270,132 +348,50 @@ function CableLayer({ width, height }) {
         </filter>
       </defs>
 
-      {/* ---- Layer 1: dark casing ---- */}
+      <CableCasing paths={paths} />
+      <CableGlow paths={paths} width={9} filter="url(#cable-glow-strong)" opacity={0.35} />
+      <CableGlow paths={paths} width={5} filter="url(#cable-glow)" opacity={0.7} />
+      <CableCore paths={paths} />
+      <CablePulse paths={paths} />
+
       {paths.map((p, i) => (
-        <path
-          key={`case-${i}`}
-          d={p.d}
-          stroke="#021606"
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          opacity="0.95"
-        />
+        <CablePacket key={`packet-${p.id}`} p={p} dur={2.4 + (i % 3) * 0.5} />
       ))}
 
-      {/* ---- Layer 2: outer glow (heavy blur) ---- */}
-      {paths.map((p, i) => (
-        <path
-          key={`glow2-${i}`}
-          d={p.d}
-          stroke={p.color}
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          opacity="0.35"
-          filter="url(#cable-glow-strong)"
-        />
-      ))}
-
-      {/* ---- Layer 3: inner glow ---- */}
-      {paths.map((p, i) => (
-        <path
-          key={`glow1-${i}`}
-          d={p.d}
-          stroke={p.color}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          opacity="0.7"
-          filter="url(#cable-glow)"
-        />
-      ))}
-
-      {/* ---- Layer 4: solid neon core ---- */}
-      {paths.map((p, i) => (
-        <path
-          key={`core-${i}`}
-          d={p.d}
-          stroke={p.color}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      ))}
-
-      {/* ---- Layer 5: bright moving pulse (dashes) ---- */}
-      {paths.map((p, i) => (
-        <path
-          key={`pulse-${i}`}
-          d={p.d}
-          stroke="#E8FFE8"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          fill="none"
-          strokeDasharray="2 28"
-          className="anim-dash-fast"
-          style={{ animationDelay: `${(i % 5) * 0.25}s` }}
-        />
-      ))}
-
-      {/* ---- Layer 6: animated energy packets traveling along path ---- */}
-      {paths.map((p, i) => (
-        <g key={`packet-${i}`}>
-          <circle r="3.5" fill="#FFFFFF" filter="url(#cable-glow)">
-            <animateMotion dur={`${2.4 + (i % 3) * 0.5}s`} repeatCount="indefinite" path={p.d} />
-          </circle>
-          <circle r="1.8" fill={p.color}>
-            <animateMotion dur={`${2.4 + (i % 3) * 0.5}s`} repeatCount="indefinite" path={p.d} />
-          </circle>
-        </g>
-      ))}
-
-      {/* ---- Node connectors ---- */}
       {Object.entries(LAYOUT).map(([id, pos]) => (
-        <g key={id}>
-          <circle
-            cx={pos.x * width}
-            cy={pos.y * height}
-            r={7}
-            fill="#021606"
-            stroke="#00FF41"
-            strokeWidth="1"
-          />
-          <circle
-            cx={pos.x * width}
-            cy={pos.y * height}
-            r={3}
-            fill="#00FF41"
-            filter="url(#cable-glow)"
-          />
+        <g key={`node-${id}`}>
+          <circle cx={pos.x * width} cy={pos.y * height} r={7} fill="#021606" stroke="#00FF41" strokeWidth="1" />
+          <circle cx={pos.x * width} cy={pos.y * height} r={3} fill="#00FF41" filter="url(#cable-glow)" />
         </g>
       ))}
     </svg>
   );
 }
 
-export default function FactoryNetwork() {
-  const { factories } = useSimulation();
-  const containerRef = useRef(null);
+// ----- Main component ------------------------------------------------------
+function useContainerSize(ref) {
   const [dims, setDims] = useState({ width: 1000, height: 600 });
-
   useEffect(() => {
     const update = () => {
-      if (!containerRef.current) return;
-      const r = containerRef.current.getBoundingClientRect();
+      const node = ref.current;
+      if (!node) return;
+      const r = node.getBoundingClientRect();
       setDims({ width: r.width, height: r.height });
     };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [ref]);
+  return dims;
+}
+
+export default function FactoryNetwork() {
+  const { factories } = useSimulation();
+  const containerRef = useRef(null);
+  const { width, height } = useContainerSize(containerRef);
 
   const sortedFactories = useMemo(
-    () => [...factories].sort((a) => (a.id === "hq" ? -1 : 0)),
+    () => [...factories].sort((f) => (f.id === "hq" ? -1 : 0)),
     [factories]
   );
 
@@ -410,10 +406,9 @@ export default function FactoryNetwork() {
           "radial-gradient(ellipse at 50% 35%, #051a0d 0%, #030a05 40%, #020306 100%)",
       }}
     >
-      <BackgroundDecor width={dims.width} height={dims.height} />
-      <CableLayer width={dims.width} height={dims.height} />
+      <BackgroundDecor width={width} height={height} />
+      <CableLayer width={width} height={height} />
 
-      {/* Factory buildings sit directly on the map - no frame */}
       {sortedFactories.map((f) => {
         const pos = LAYOUT[f.id];
         if (!pos) return null;
@@ -434,7 +429,6 @@ export default function FactoryNetwork() {
         );
       })}
 
-      {/* Atmospheric overlay */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -443,7 +437,6 @@ export default function FactoryNetwork() {
         }}
       />
 
-      {/* Corner HUD labels */}
       <div className="absolute top-2 left-2 text-[9px] font-display text-[#4A5670] tracking-[0.3em] z-30">
         ◢ RÉSEAU.OPS
       </div>

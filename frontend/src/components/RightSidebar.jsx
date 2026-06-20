@@ -10,6 +10,31 @@ function fmtDuration(sec) {
   return `${m} min ${String(s).padStart(2, "0")} sec`;
 }
 
+const STATUS_TEXT = {
+  online: "EN LIGNE",
+  waiting: "EN ATTENTE",
+  error: "ERREUR",
+  offline: "OFFLINE",
+};
+const statusText = (s) => STATUS_TEXT[s] || "OFFLINE";
+
+const STATUS_LABEL = {
+  online: "ACTIF",
+  waiting: "EN ATTENTE",
+  error: "ERREUR",
+  offline: "OFFLINE",
+};
+const statusLabel = (s) => STATUS_LABEL[s] || (s ? s.toUpperCase() : "—");
+
+const TIER_COLORS = ["#00FF41", "#FFE600", "#B026FF"];
+const tierColor = (i) => TIER_COLORS[i] || "#00FF41";
+
+const TIER_STATUS_COLOR = {
+  atteint: "#00FF41",
+  "en cours": "#FFE600",
+};
+const tierStatusColor = (s) => TIER_STATUS_COLOR[s] || "#6B7A99";
+
 function LogPill({ source }) {
   const map = {
     prospection: "#00C8FF",
@@ -75,7 +100,7 @@ export default function RightSidebar() {
                   {factory.name.toUpperCase()}
                 </div>
                 <div className="text-[10px] text-[#00FF41] font-mono mt-1">
-                  ● {fs?.status === "online" ? "EN LIGNE" : fs?.status === "waiting" ? "EN ATTENTE" : fs?.status === "error" ? "ERREUR" : "OFFLINE"}
+                  ● {statusText(fs?.status)}
                 </div>
               </div>
             </div>
@@ -92,7 +117,7 @@ export default function RightSidebar() {
               <div className="flex justify-between border-b border-[#121A2F] py-1.5">
                 <span className="text-[10px] text-[#6B7A99] tracking-widest font-display">STATUT</span>
                 <span className="text-[11px] font-display" style={{ color: factory.color }}>
-                  {fs?.status === "online" ? "ACTIF" : (fs?.status || "—").toUpperCase()}
+                  {statusLabel(fs?.status)}
                 </span>
               </div>
               <div className="flex justify-between border-b border-[#121A2F] py-1.5">
@@ -189,18 +214,15 @@ function BusinessLevel() {
 
       <div className="space-y-1.5">
         {b.tiers?.map((t, i) => {
-          const colors = ["#00FF41", "#FFE600", "#B026FF"];
-          const color = colors[i] || "#00FF41";
+          const color = tierColor(i);
           return (
-            <div key={i} className="flex items-center gap-2 text-[10px] font-mono">
+            <div key={t.level} className="flex items-center gap-2 text-[10px] font-mono">
               <span className="w-1.5 h-1.5" style={{ background: color, boxShadow: `0 0 5px ${color}` }} />
               <span className="text-[#E4FBFF] font-display tracking-widest text-[10px] flex-1">{t.level}</span>
               <span className="text-[#FFE600] text-[10px]">{t.amount} €</span>
               <span
                 className="text-[9px] font-display tracking-widest uppercase"
-                style={{
-                  color: t.status === "atteint" ? "#00FF41" : t.status === "en cours" ? "#FFE600" : "#6B7A99",
-                }}
+                style={{ color: tierStatusColor(t.status) }}
               >
                 {t.status}
               </span>

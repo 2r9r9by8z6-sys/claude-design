@@ -3,16 +3,20 @@ import { Star, Activity as ActivityIcon, ListChecks } from "lucide-react";
 import { useSimulation } from "@/context/SimulationContext";
 
 function MiniBars({ count = 14, color = "#00FF41", seed = 0 }) {
-  // Deterministic-ish pseudo-random bar heights that animate slightly
+  // Deterministic-ish pseudo-random bar heights that animate slightly.
+  // Each bar gets a stable id so React keys never collide on shuffle.
   const [bars, setBars] = useState(() =>
-    Array.from({ length: count }, (_, i) => 20 + Math.abs(Math.sin((i + seed) * 1.7) * 70))
+    Array.from({ length: count }, (_, i) => ({
+      id: `bar-${seed}-${i}`,
+      h: 20 + Math.abs(Math.sin((i + seed) * 1.7) * 70),
+    }))
   );
   useEffect(() => {
     const id = setInterval(() => {
       setBars((prev) =>
-        prev.map((v) => {
-          const next = v + (Math.random() - 0.5) * 12;
-          return Math.max(8, Math.min(95, next));
+        prev.map((b) => {
+          const next = b.h + (Math.random() - 0.5) * 12;
+          return { ...b, h: Math.max(8, Math.min(95, next)) };
         })
       );
     }, 900);
@@ -20,14 +24,14 @@ function MiniBars({ count = 14, color = "#00FF41", seed = 0 }) {
   }, []);
   return (
     <div className="flex items-end gap-[2px] h-10 mt-2">
-      {bars.map((h, i) => (
+      {bars.map((bar) => (
         <div
-          key={i}
+          key={bar.id}
           className="flex-1 transition-all duration-700"
           style={{
-            height: `${h}%`,
+            height: `${bar.h}%`,
             background: color,
-            opacity: 0.4 + (h / 200),
+            opacity: 0.4 + bar.h / 200,
             boxShadow: `0 0 6px ${color}`,
           }}
         />
