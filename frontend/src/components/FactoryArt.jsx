@@ -682,7 +682,10 @@ function FactorySprite({ id }) {
       alt={SPRITE_ALT[id] || id}
       draggable={false}
       className="w-full h-full object-contain select-none"
-      style={{ imageRendering: "auto" }}
+      style={{
+        imageRendering: "auto",
+        filter: "contrast(1.15) saturate(1.25) brightness(1.08) drop-shadow(0 4px 10px rgba(0,0,0,0.9))",
+      }}
     />
   );
 }

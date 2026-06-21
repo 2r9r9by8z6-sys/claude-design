@@ -76,7 +76,7 @@ export default function FactoryCard({ factory, variant = "default" }) {
         {/* SVG art */}
         <div
           className="relative w-full h-full"
-          style={{ zIndex: 1, filter: `drop-shadow(0 6px 12px ${factory.color}55)` }}
+          style={{ zIndex: 1 }}
         >
           <FactoryArt id={factory.id} accent={factory.color} />
 
