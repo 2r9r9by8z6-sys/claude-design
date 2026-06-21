@@ -22,7 +22,7 @@ body {
   font-family: "Chakra Petch", "IBM Plex Sans", sans-serif;
 }
 
-/* ===== Composant Usine (réutilisable) ===== */
+/* ===== Composant Usine (bâtiment libre, réutilisable) ===== */
 .usine {
   appearance: none;
   border: 0;
@@ -32,44 +32,36 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   font-family: inherit;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.25s ease;
 }
 .usine:hover {
-  transform: translateY(-6px);
+  transform: translateY(-8px);
 }
 
-.usine-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 16px;
-  overflow: hidden;
-  background: radial-gradient(120% 120% at 50% 30%, rgba(255, 255, 255, 0.04), transparent 70%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.usine:hover .usine-frame,
-.usine:focus-visible .usine-frame {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
-    0 18px 50px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.usine-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  user-select: none;
-}
-
-.usine-meta {
+/* scène : hauteur commune + base alignée => tailles harmonisées */
+.usine-stage {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
 }
+.usine-stage img {
+  width: auto;
+  object-fit: contain;
+  user-select: none;
+  display: block;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
+  transition: filter 0.25s ease;
+}
+.usine:hover .usine-stage img,
+.usine:focus-visible .usine-stage img {
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 60%, transparent))
+    drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
+}
+
 .usine-name {
   font-family: "Chakra Petch", "IBM Plex Sans", sans-serif;
   font-weight: 700;
@@ -77,6 +69,7 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
+  margin-top: 4px;
 }
 .usine-status {
   display: inline-flex;
@@ -96,4 +89,11 @@ body {
   height: 6px;
   border-radius: 999px;
   display: inline-block;
+}
+.usine-model {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.38);
+  text-transform: lowercase;
 }
