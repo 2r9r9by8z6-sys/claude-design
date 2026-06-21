@@ -65,16 +65,25 @@ export default function FactoryCard({ factory, variant = "default" }) {
           }}
         />
 
-        {/* Opaque dark backdrop behind sprites only — hides cables passing
-            through the building footprint while still letting them visually
-            enter at the edges. Radial fade keeps integration with the map. */}
+        {/* Opaque dark "shadow" behind the sprite, MASKED by the sprite shape
+            itself so it perfectly follows the building silhouette. This hides
+            any cable inside the building's body while keeping the transparent
+            map background visible everywhere else. No visible rectangular
+            patch around the building. */}
         {isSprite && (
           <div
             className="absolute pointer-events-none"
             style={{
-              inset: 4,
-              background:
-                "radial-gradient(ellipse at center, #020306 0%, #020306 55%, rgba(2,3,6,0.75) 80%, transparent 100%)",
+              inset: 0,
+              background: "#020306",
+              WebkitMaskImage: `url(${SPRITE_BY_ID[factory.id]})`,
+              maskImage: `url(${SPRITE_BY_ID[factory.id]})`,
+              WebkitMaskSize: "contain",
+              maskSize: "contain",
+              WebkitMaskPosition: "center",
+              maskPosition: "center",
+              WebkitMaskRepeat: "no-repeat",
+              maskRepeat: "no-repeat",
               zIndex: 0,
             }}
           />
