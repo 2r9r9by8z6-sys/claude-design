@@ -23,7 +23,7 @@ function MiniBars({ count = 14, color = "#00FF41", seed = 0 }) {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="flex items-end gap-[2px] h-10 mt-2">
+    <div className="flex items-end gap-[2px] h-6 mt-1">
       {bars.map((bar) => (
         <div
           key={bar.id}
@@ -42,9 +42,9 @@ function MiniBars({ count = 14, color = "#00FF41", seed = 0 }) {
 
 function PerformanceTile({ label, value, color, seed }) {
   return (
-    <div className="px-3 py-2 border-r border-[#121A2F] last:border-r-0" data-testid={`perf-${label.toLowerCase()}`}>
+    <div className="px-3 py-1.5 border-r border-[#121A2F] last:border-r-0" data-testid={`perf-${label.toLowerCase()}`}>
       <div className="text-[9px] text-[#6B7A99] tracking-[0.3em] font-display">{label}</div>
-      <div className="font-display text-2xl leading-none mt-1" style={{ color }}>
+      <div className="font-display text-xl leading-none mt-0.5" style={{ color }}>
         {value}%
       </div>
       <MiniBars color={color} seed={seed} />
@@ -108,7 +108,7 @@ export default function BottomPanel() {
 
   return (
     <div
-      className="h-56 flex-shrink-0 border-t border-[#121A2F] bg-[#0A0E17] grid grid-cols-3 overflow-hidden"
+      className="h-40 flex-shrink-0 border-t border-[#121A2F] bg-[#0A0E17] grid grid-cols-3 overflow-hidden"
       data-testid="bottom-panel"
     >
       {/* Live activity */}
