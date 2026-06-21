@@ -1,0 +1,150 @@
+{
+  "theme": "dark",
+  "archetype": "7 (Electric & Neon)",
+  "typography": {
+    "headings": {
+      "font_family": "Chakra Petch, Orbitron, sans-serif",
+      "style": "techy, pixel-adjacent, uppercase, tracking-widest",
+      "weight": "font-bold"
+    },
+    "body": {
+      "font_family": "IBM Plex Sans, sans-serif",
+      "style": "clean, geometric",
+      "weight": "font-normal"
+    },
+    "data_and_logs": {
+      "font_family": "IBM Plex Mono, JetBrains Mono, monospace",
+      "style": "terminal, data-heavy, uppercase labels",
+      "weight": "font-medium"
+    },
+    "sizes": {
+      "h1": "text-2xl sm:text-3xl md:text-4xl",
+      "h2": "text-lg sm:text-xl md:text-2xl",
+      "body": "text-sm md:text-base",
+      "small_labels": "text-xs tracking-[0.2em] uppercase"
+    }
+  },
+  "colors": {
+    "background": {
+      "primary": "#05050A",
+      "secondary": "#0A0A14",
+      "panel": "rgba(10, 10, 20, 0.75)"
+    },
+    "text": {
+      "primary": "#F3F4F6",
+      "secondary": "#9CA3AF",
+      "muted": "#4B5563"
+    },
+    "neon_accents": {
+      "cyan": "#00F3FF",
+      "emerald": "#00FF66",
+      "amber": "#FFB300",
+      "blue": "#2D72FF",
+      "danger": "#FF3333"
+    },
+    "borders": {
+      "default": "rgba(0, 243, 255, 0.2)",
+      "active": "rgba(0, 243, 255, 0.8)",
+      "panel": "rgba(255, 255, 255, 0.1)"
+    }
+  },
+  "layout_and_spacing": {
+    "philosophy": "Video-game command center: full-viewport canvas with absolute positioned isometric elements, overlaid with fixed glassmorphism HUD panels.",
+    "global_wrapper": "h-screen w-screen overflow-hidden bg-[#05050A] relative flex text-white font-sans",
+    "map_container": "absolute inset-0 z-0 overflow-auto cursor-move select-none",
+    "isometric_grid": "relative w-[2000px] h-[2000px] mx-auto mt-20 transform-gpu",
+    "hud_panels": {
+      "top_bar": "fixed top-0 left-0 right-0 h-16 z-50 flex items-center justify-between px-6 backdrop-blur-xl bg-[#0A0A14]/80 border-b border-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.5)]",
+      "right_detail_panel": "fixed top-20 right-6 bottom-6 w-96 z-40 backdrop-blur-2xl bg-[#0A0A14]/70 border border-white/10 rounded-lg shadow-2xl flex flex-col overflow-hidden"
+    },
+    "spacing_scale": {
+      "panel_padding": "p-6",
+      "element_gap": "gap-4",
+      "log_list_gap": "gap-2"
+    }
+  },
+  "surface_strategies": {
+    "hud_panels": "Glassmorphism with heavy backdrop-blur (16px), saturated background, 1px white/10 inner border. Soft glow on active borders.",
+    "buttons": "Terminal retro-futurism style: solid background with neon border hover state, or transparent background with bright neon border and text shadow glow.",
+    "cables": "SVG paths drawn between absolute building coordinates. Animated stroke-dashoffset for glowing data flow effect. Use neon accent colors based on connection state."
+  },
+  "components": {
+    "building_sprite": {
+      "type": "custom HTML/Tailwind",
+      "description": "Absolute positioned container acting as an interactive map marker.",
+      "styles": "group cursor-pointer transition-transform duration-300 hover:scale-105 active:scale-95",
+      "interaction": "On hover: show neon drop-shadow matching the building's accent color. On click: set as active and open right panel.",
+      "label": "Floating text label above the sprite, neon color, hidden until hover or always visible but muted."
+    },
+    "right_detail_panel": {
+      "type": "hud_container",
+      "composition": [
+        "Header: Title + Status Badge (ACTIF/EN ATTENTE)",
+        "Section 1: Progress/Metrics (Custom Progress Bar with neon fill and box-shadow glow)",
+        "Section 2: Logs (Scrollable terminal-like list with monospace text, timestamped)",
+        "Section 3: Actions (Buttons with scanline/retro hover effects)"
+      ]
+    },
+    "status_badge": {
+      "type": "badge",
+      "styles": "px-3 py-1 text-[10px] tracking-widest uppercase font-mono border rounded-full flex items-center gap-2",
+      "variants": {
+        "actif": "text-[#00FF66] border-[#00FF66]/50 bg-[#00FF66]/10",
+        "attente": "text-[#FFB300] border-[#FFB300]/50 bg-[#FFB300]/10"
+      }
+    },
+    "progress_bar": {
+      "type": "custom",
+      "styles": "w-full h-2 bg-white/10 rounded-full overflow-hidden border border-white/5",
+      "fill": "h-full bg-[#00F3FF] shadow-[0_0_10px_#00F3FF]"
+    }
+  },
+  "motion_and_interactions": {
+    "cables": "SVG paths with animated `stroke-dasharray` and `stroke-dashoffset` simulating data traveling between factories.",
+    "hud_entrance": "Slide in from the right (`translate-x-full` to `translate-x-0`) using Framer Motion or CSS transitions.",
+    "scanlines": "Optional repeating-linear-gradient overlay on the overall app or just on the panels to reinforce the video game monitor feel. pointer-events-none.",
+    "hover_glow": "Use drop-shadow utility in Tailwind to add glowing aura on hover. Example: `hover:drop-shadow-[0_0_15px_rgba(0,243,255,0.8)]`"
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1641650265007-b2db704cd9f3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHw0fHxpc29tZXRyaWMlMjBzY2ktZmklMjBidWlsZGluZyUyMG5lb258ZW58MHx8fHwxNzgyMDM3NTQ0fDA&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder_building_1",
+      "description": "Placeholder for 'Poste Validation' if user images are missing in environment."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1560253740-f0e82b766d72?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHwxfHxpc29tZXRyaWMlMjBzY2ktZmklMjBidWlsZGluZyUyMG5lb258ZW58MHx8fHwxNzgyMDM3NTQ0fDA&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder_building_2",
+      "description": "Placeholder for 'Usine Follow-up'."
+    },
+    {
+      "url": "https://images.pexels.com/photos/12187128/pexels-photo-12187128.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "category": "placeholder_building_3",
+      "description": "Placeholder for 'Usine Scoring'."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1671408913477-7fad16acaac2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHwyfHxpc29tZXRyaWMlMjBzY2ktZmklMjBidWlsZGluZyUyMG5lb258ZW58MHx8fHwxNzgyMDM3NTQ0fDA&ixlib=rb-4.1.0&q=85",
+      "category": "placeholder_building_4",
+      "description": "Placeholder for 'Usine Prospection'."
+    },
+    {
+      "url": "https://images.pexels.com/photos/25630342/pexels-photo-25630342.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "category": "placeholder_building_5",
+      "description": "Placeholder for 'Usine Analyse Site'."
+    }
+  ],
+  "accessibility_and_testing": {
+    "contrast": "Ensure neon text has sufficient contrast against the dark background. Use text shadow for extra readability.",
+    "testing": "All interactive buildings, panel buttons, and close buttons MUST use `data-testid` attributes (e.g., `data-testid='building-poste-validation'`, `data-testid='detail-panel-close'`)."
+  },
+  "instructions_to_main_agent": [
+    "Install required fonts: Chakra Petch, IBM Plex Sans, IBM Plex Mono from Google Fonts in index.html.",
+    "Construct the app layout as a full-viewport app. The main canvas should have panning logic (drag to move) or just be large and scrollable without scrollbars.",
+    "Place the 5 factories using absolute positioning on the canvas. Since they are isometric, their placement should feel like a diamond grid.",
+    "Use an SVG layer with pointer-events-none overlaying the canvas to draw <path> or <line> elements connecting the absolute coordinates of the factories. Apply CSS stroke-dasharray animations to simulate flowing energy/data.",
+    "Implement local state mock data for the 5 factories in French: 'Poste Validation', 'Usine Follow-up', 'Usine Scoring', 'Usine Prospection', 'Usine Analyse Site'. Include properties like name, status (ACTIF/EN ATTENTE), progress (0-100), logs array, coordinates (x,y).",
+    "Clicking a factory sets it as the 'selectedFactory' in state and slides in the right detail panel.",
+    "The right panel displays the mock data properties. Logs should be a scrollable list simulating terminal output. Add interactive buttons for actions like 'Redémarrer' or 'Analyser'.",
+    "Ensure all text is in French.",
+    "All components must be written in React (.js / .jsx), avoiding TypeScript."
+  ]
+}
