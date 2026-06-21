@@ -130,6 +130,25 @@ code,
   letter-spacing: 0.14em;
 }
 
+/* building base elements */
+.building-bob {
+  position: relative;
+  z-index: 1;
+}
+.ground-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 88%;
+  height: 30%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  filter: blur(16px);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.3s ease;
+}
+
 /* ---- cables ---- */
 @keyframes dash {
   to {

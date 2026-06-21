@@ -12,25 +12,35 @@ export const Building = ({ factory, selected, onSelect, baseWidth = 230 }) => {
       onClick={() => onSelect(factory.id)}
       data-testid={`building-${factory.id}`}
     >
-      <div
-        className="building-bob"
-        style={{
-          filter: selected
-            ? `drop-shadow(0 0 26px ${accent.soft}) drop-shadow(0 14px 22px rgba(0,0,0,0.65))`
-            : `drop-shadow(0 10px 18px rgba(0,0,0,0.6))`,
-          transition: "filter 0.3s ease",
-        }}
-      >
-        <img src={factory.sprite} alt={factory.name} draggable="false" />
+      <div className="relative">
+        {/* ground contact glow — plants the building on the terrain */}
+        <div
+          className="ground-glow"
+          style={{
+            background: `radial-gradient(ellipse at center, ${accent.soft} 0%, ${accent.dim} 38%, transparent 70%)`,
+            opacity: selected ? 0.9 : 0.55,
+          }}
+        />
+        <div
+          className="building-bob"
+          style={{
+            filter: selected
+              ? `drop-shadow(0 0 26px ${accent.soft}) drop-shadow(0 18px 16px rgba(0,0,0,0.55))`
+              : `drop-shadow(0 14px 14px rgba(0,0,0,0.5))`,
+            transition: "filter 0.3s ease",
+          }}
+        >
+          <img src={factory.sprite} alt={factory.name} draggable="false" />
+        </div>
       </div>
 
       {/* nameplate */}
-      <div className="flex flex-col items-center mt-2 select-none">
+      <div className="flex flex-col items-center -mt-1 select-none relative" style={{ zIndex: 2 }}>
         <div
           className="plate px-3 py-1 rounded-md text-[11px] sm:text-xs font-semibold uppercase whitespace-nowrap backdrop-blur-sm"
           style={{
             color: accent.hex,
-            background: "rgba(8,8,16,0.78)",
+            background: "rgba(8,8,16,0.7)",
             border: `1px solid ${selected ? accent.soft : accent.dim}`,
             boxShadow: selected ? `0 0 16px ${accent.dim}` : "none",
             textShadow: `0 0 10px ${accent.dim}`,
