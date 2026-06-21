@@ -362,42 +362,21 @@ function CableLayer({ width, height }) {
         <filter id="cable-glow-strong" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" />
         </filter>
-        {/* Mask: white everywhere = visible, black squares where buildings sit
-            so cables never appear to pass through their bodies. */}
-        <mask id="cable-mask">
-          <rect x="0" y="0" width={width} height={height} fill="white" />
-          {Object.entries(LAYOUT).map(([id, pos]) => {
-            const fp = BUILDING_FOOTPRINTS[id] || { w: 130, h: 130 };
-            return (
-              <rect
-                key={`mask-${id}`}
-                x={pos.x * width - fp.w / 2}
-                y={pos.y * height - fp.h / 2}
-                width={fp.w}
-                height={fp.h}
-                fill="black"
-              />
-            );
-          })}
-        </mask>
       </defs>
 
-      {/* All cable layers + animated packets clipped to the mask so they
-          never bleed inside building footprints. */}
-      <g mask="url(#cable-mask)">
-        <CableCasing paths={paths} />
-        <CableGlow paths={paths} width={9} filter="url(#cable-glow-strong)" opacity={0.35} />
-        <CableGlow paths={paths} width={5} filter="url(#cable-glow)" opacity={0.7} />
-        <CableCore paths={paths} />
-        <CablePulse paths={paths} />
+      {/* Cables route fully to building centres so they visually enter each
+          factory. The opaque backdrop inside FactoryCard hides them within
+          the building footprint. */}
+      <CableCasing paths={paths} />
+      <CableGlow paths={paths} width={9} filter="url(#cable-glow-strong)" opacity={0.35} />
+      <CableGlow paths={paths} width={5} filter="url(#cable-glow)" opacity={0.7} />
+      <CableCore paths={paths} />
+      <CablePulse paths={paths} />
 
-        {paths.map((p, i) => (
-          <CablePacket key={`packet-${p.id}`} p={p} dur={2.4 + (i % 3) * 0.5} />
-        ))}
-      </g>
+      {paths.map((p, i) => (
+        <CablePacket key={`packet-${p.id}`} p={p} dur={2.4 + (i % 3) * 0.5} />
+      ))}
 
-      {/* Node dots are intentionally NOT masked - they're small enough to sit
-          behind the building sprite naturally. */}
       {Object.entries(LAYOUT).map(([id, pos]) => (
         <g key={`node-${id}`}>
           <circle cx={pos.x * width} cy={pos.y * height} r={7} fill="#021606" stroke="#00FF41" strokeWidth="1" />

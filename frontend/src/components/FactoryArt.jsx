@@ -659,7 +659,7 @@ const ART_BY_ID = {
 
 // Sprite images for the 5 factories the user replaced via the sketch tool.
 // Files live in /app/frontend/public/buildings/ and are served directly by CRA.
-const SPRITE_BY_ID = {
+export const SPRITE_BY_ID = {
   prospection: "/buildings/prospection-sprite.webp",
   analyse: "/buildings/analyse-site-sprite.webp",
   scoring: "/buildings/scoring-sprite.webp",

@@ -1,5 +1,5 @@
 import { useSimulation } from "@/context/SimulationContext";
-import FactoryArt from "@/components/FactoryArt";
+import FactoryArt, { SPRITE_BY_ID } from "@/components/FactoryArt";
 
 function StatusPill({ status }) {
   const map = {
@@ -34,6 +34,11 @@ export default function FactoryCard({ factory, variant = "default" }) {
   const labelTextSize = variant === "hq" ? "text-[11px]" : "text-[9px]";
   const subTextSize = variant === "hq" ? "text-[9px]" : "text-[8px]";
 
+  // Sprite-based factories already bake the factory name + ACTIF pill into
+  // their image. Skip the label/badge block for those to avoid duplication.
+  const hasBuiltInLabel = !!SPRITE_BY_ID[factory.id];
+  const isSprite = hasBuiltInLabel;
+
   return (
     <button
       onClick={() => setSelectedFactoryId(factory.id)}
@@ -41,7 +46,7 @@ export default function FactoryCard({ factory, variant = "default" }) {
       className="group relative flex flex-col items-center transition-transform duration-300"
       style={{ transform: isSelected ? "translateY(-2px) scale(1.04)" : undefined }}
     >
-      {/* The building - pure SVG, sits directly on the map */}
+      {/* The building - sits directly on the map */}
       <div className="relative" style={{ width: artSize, height: artSize }}>
         {/* Ground glow underneath */}
         <div
@@ -60,6 +65,21 @@ export default function FactoryCard({ factory, variant = "default" }) {
           }}
         />
 
+        {/* Opaque dark backdrop behind sprites only — hides cables passing
+            through the building footprint while still letting them visually
+            enter at the edges. Radial fade keeps integration with the map. */}
+        {isSprite && (
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              inset: 4,
+              background:
+                "radial-gradient(ellipse at center, #020306 0%, #020306 55%, rgba(2,3,6,0.75) 80%, transparent 100%)",
+              zIndex: 0,
+            }}
+          />
+        )}
+
         {/* Selection halo */}
         {isSelected && (
           <div
@@ -73,11 +93,8 @@ export default function FactoryCard({ factory, variant = "default" }) {
           />
         )}
 
-        {/* SVG art */}
-        <div
-          className="relative w-full h-full"
-          style={{ zIndex: 1 }}
-        >
+        {/* Building art */}
+        <div className="relative w-full h-full" style={{ zIndex: 1 }}>
           <FactoryArt id={factory.id} accent={factory.color} />
 
           {/* Hover scan line overlay */}
@@ -93,31 +110,34 @@ export default function FactoryCard({ factory, variant = "default" }) {
         </div>
       </div>
 
-      {/* Neon label + status badge */}
-      <div className="mt-1 flex flex-col items-center gap-1" style={{ zIndex: 2 }}>
-        <div
-          className={`px-2 py-[2px] font-display font-bold tracking-widest uppercase whitespace-nowrap ${labelTextSize}`}
-          style={{
-            color: factory.color,
-            background: "rgba(3, 8, 5, 0.92)",
-            border: `1px solid ${isSelected ? factory.color : factory.color + "66"}`,
-            boxShadow: isSelected ? `0 0 12px ${factory.color}aa` : `0 0 4px ${factory.color}44`,
-            textShadow: `0 0 6px ${factory.color}99`,
-          }}
-        >
-          {factory.name}
+      {/* Label + status badge — ONLY for SVG-only factories that don't have
+          their name baked into the sprite. */}
+      {!hasBuiltInLabel && (
+        <div className="mt-1 flex flex-col items-center gap-1" style={{ zIndex: 2 }}>
+          <div
+            className={`px-2 py-[2px] font-display font-bold tracking-widest uppercase whitespace-nowrap ${labelTextSize}`}
+            style={{
+              color: factory.color,
+              background: "rgba(3, 8, 5, 0.92)",
+              border: `1px solid ${isSelected ? factory.color : factory.color + "66"}`,
+              boxShadow: isSelected ? `0 0 12px ${factory.color}aa` : `0 0 4px ${factory.color}44`,
+              textShadow: `0 0 6px ${factory.color}99`,
+            }}
+          >
+            {factory.name}
+          </div>
+          <StatusPill status={status} />
+          {variant === "hq" ? (
+            <div className={`${subTextSize} text-[#6B7A99] font-mono tracking-widest`}>
+              {factory.subtitle}
+            </div>
+          ) : (
+            <div className={`${subTextSize} text-[#4A5670] font-mono tracking-widest`}>
+              {fs?.module || factory.module}
+            </div>
+          )}
         </div>
-        <StatusPill status={status} />
-        {variant === "hq" ? (
-          <div className={`${subTextSize} text-[#6B7A99] font-mono tracking-widest`}>
-            {factory.subtitle}
-          </div>
-        ) : (
-          <div className={`${subTextSize} text-[#4A5670] font-mono tracking-widest`}>
-            {fs?.module || factory.module}
-          </div>
-        )}
-      </div>
+      )}
     </button>
   );
 }
