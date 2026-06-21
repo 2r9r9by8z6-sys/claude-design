@@ -14,9 +14,9 @@ function App() {
       </header>
 
       <main className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 justify-items-center">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 items-end justify-items-center">
           {USINES.map((u) => (
-            <Usine key={u.id} usine={u} size={240} onClick={(x) => console.log("usine:", x.id)} />
+            <Usine key={u.id} usine={u} width={230} onClick={(x) => console.log("usine:", x.id)} />
           ))}
         </div>
       </main>
