@@ -61,6 +61,31 @@ let webpackConfig = {
 };
 
 webpackConfig.devServer = (devServerConfig) => {
+  // Compat: react-scripts (CRA5) injects v4-style middleware hooks that are
+  // invalid under webpack-dev-server v5. Convert them to setupMiddlewares.
+  const before = devServerConfig.onBeforeSetupMiddleware;
+  const after = devServerConfig.onAfterSetupMiddleware;
+  delete devServerConfig.onBeforeSetupMiddleware;
+  delete devServerConfig.onAfterSetupMiddleware;
+  // wds v5 replaced `https`/`http2` with `server`.
+  if ("https" in devServerConfig) {
+    const isHttps = devServerConfig.https;
+    delete devServerConfig.https;
+    delete devServerConfig.http2;
+    devServerConfig.server = isHttps
+      ? { type: "https", options: typeof isHttps === "object" ? isHttps : {} }
+      : "http";
+  }
+  const prevSetup = devServerConfig.setupMiddlewares;
+  if (before || after || prevSetup) {
+    devServerConfig.setupMiddlewares = (middlewares, devServer) => {
+      if (before) before(devServer);
+      if (prevSetup) middlewares = prevSetup(middlewares, devServer);
+      if (after) after(devServer);
+      return middlewares;
+    };
+  }
+
   // Add health check endpoints if enabled
   if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
     const originalSetupMiddlewares = devServerConfig.setupMiddlewares;

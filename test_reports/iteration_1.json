@@ -1,0 +1,44 @@
+{
+  "summary": "Frontend-only Playwright test of the NEXUS isometric dashboard. Dashboard loads, all 5 buildings render with correct testids/names/statuses, detail panel open/close + action toast + pan all work and no console/page errors. CRITICAL: zoom controls (map-zoom-in/out/reset-view) are non-functional because the viewport's pointerdown handler captures the pointer for any non-.building target, swallowing the click on the zoom buttons.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "IsoMap zoom controls",
+        "issue": "Clicking map-zoom-in / map-zoom-out / map-reset-view has NO effect. Canvas transform stays at scale(0.78) before/after zoom-in, after two zoom-outs, and after reset. The buttons render and are clickable but their onClick never fires. Pan still works because it is dispatched at the mouse level directly to the viewport.",
+        "selector": "[data-testid='map-zoom-in'], [data-testid='map-zoom-out'], [data-testid='map-reset-view']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "IsoMap initial view",
+        "issues": [
+          "Building name plates partially overlap the building sprite above them (e.g. 'USINE ANALYSE SITE' label clips into the analyse-site sprite, 'USINE SCORING' clips into scoring sprite). Increase nameplate offset (mt) so the plate sits clearly below the sprite."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix IsoMap pointer-capture intercepting button clicks. In /app/frontend/src/components/IsoMap.jsx onPointerDown, add an early-return for buttons/controls, e.g. `if (e.target.closest('button')) return;` BEFORE calling setPointerCapture. Alternatively, only setPointerCapture after the pointer has moved beyond a small threshold, or move the zoom controls outside the iso-viewport DOM subtree (sibling element with higher z-index).",
+    "Adjust building nameplate spacing so the plate label does not visually overlap the sprite above (currently -mt-2 pulls the plate into the sprite)."
+  ],
+  "critical_code_review_comments": [
+    "IsoMap.jsx pointer-capture logic is too aggressive: it captures the pointer on every non-.building pointerdown, including buttons inside the same container, which suppresses their click events. This is the root cause of the zoom controls being dead.",
+    "IsoMap.jsx attaches a non-passive wheel listener via useEffect by id lookup ('iso-viewport'); fine for a single instance but prefer a ref for safety/reusability.",
+    "DetailPanel.jsx action testid generation uses `a.toLowerCase().replace(/[^a-z0-9]+/g, '-')` which will lowercase accented chars but the regex only allows ASCII a-z; accented chars (é, è) get dropped resulting in unexpected testids (e.g. 'Déclencher relance' -> 'd-clencher-relance'). Consider normalizing with `.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')` first."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "85% (6/7 functional acceptance criteria pass; zoom controls fail)"},
+  "test_credentials": "N/A - no auth",
+  "seed_data_creation": "None - app uses static mock data in src/data/factories.js",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Use the preview URL from frontend/.env. Note that Tailwind 'uppercase' class makes Playwright's inner_text return rendered uppercase text, so when asserting building names (e.g. 'Usine Prospection') compare case-insensitively or against 'USINE PROSPECTION'. The detail panel correctly renders names; the test_name_match=False in this iteration was a test-side casing artifact, not an app bug. Critical retest target: after the IsoMap.jsx pointer-capture fix, verify that clicking map-zoom-in increases the scale() in the canvas transform (from 0.78 to ~0.90), zoom-out decreases it, and map-reset-view restores translate(-360px,-180px) scale(0.78).",
+  "rca of the issue": "Zoom buttons live inside #iso-viewport. The viewport's onPointerDown handler runs first and calls e.currentTarget.setPointerCapture(e.pointerId) for any e.target that is not inside .building. Once pointer capture is taken by the viewport, the subsequent pointerup and the synthetic click event for that pointerId are redirected to the viewport instead of the original button target, so the button's onClick handler never fires and setZoom is never invoked. Reproduction: open the dashboard, click +/-/reset icons at bottom-left; observe that the canvas transform style does not change. Mitigation: add `if (e.target.closest('button')) return;` at the top of onPointerDown in IsoMap.jsx (before setPointerCapture), or render the zoom-control overlay as a sibling of #iso-viewport rather than a child."
+}

@@ -1,0 +1,141 @@
+// Mock data for the isometric command-center dashboard.
+// All static / local. Coordinates are positions (px) on the iso map canvas.
+
+export const ACCENTS = {
+  amber: { hex: "#FFB300", soft: "rgba(255,179,0,0.85)", dim: "rgba(255,179,0,0.18)" },
+  cyan: { hex: "#00F3FF", soft: "rgba(0,243,255,0.85)", dim: "rgba(0,243,255,0.16)" },
+  emerald: { hex: "#00FF66", soft: "rgba(0,255,102,0.85)", dim: "rgba(0,255,102,0.16)" },
+  green: { hex: "#27E36B", soft: "rgba(39,227,107,0.85)", dim: "rgba(39,227,107,0.16)" },
+  blue: { hex: "#2D72FF", soft: "rgba(45,114,255,0.85)", dim: "rgba(45,114,255,0.18)" },
+};
+
+export const FACTORIES = [
+  {
+    id: "prospection",
+    name: "Usine Prospection",
+    role: "Acquisition de prospects",
+    sprite: "/buildings/prospection-sprite.webp",
+    accent: "green",
+    status: "ACTIF",
+    progress: 64,
+    x: 360,
+    y: 640,
+    scale: 0.92,
+    metrics: [
+      { label: "Prospects / h", value: "1 240" },
+      { label: "Sources", value: "8" },
+      { label: "Latence", value: "120 ms" },
+    ],
+    actions: ["Lancer un scan", "Mettre en pause", "Configurer sources"],
+    logs: [
+      { t: "10:42:01", m: "Scan zone EU-WEST terminé · 312 prospects" },
+      { t: "10:41:18", m: "Nouvelle source connectée : annuaire B2B" },
+      { t: "10:40:55", m: "File d'attente alimentée → Analyse Site" },
+      { t: "10:39:30", m: "Throttle ajusté à 1 240/h" },
+    ],
+  },
+  {
+    id: "analyse-site",
+    name: "Usine Analyse Site",
+    role: "Enrichissement & analyse",
+    sprite: "/buildings/analyse-site-sprite.webp",
+    accent: "blue",
+    status: "ACTIF",
+    progress: 78,
+    x: 760,
+    y: 440,
+    scale: 1,
+    metrics: [
+      { label: "Sites analysés", value: "874" },
+      { label: "Score moyen", value: "B+" },
+      { label: "Erreurs", value: "0,4 %" },
+    ],
+    actions: ["Relancer l'analyse", "Vider le cache", "Voir le rapport"],
+    logs: [
+      { t: "10:42:10", m: "Analyse DOM + perfs · 41 sites" },
+      { t: "10:41:47", m: "Détection stack technique terminée" },
+      { t: "10:41:02", m: "Données enrichies envoyées → Scoring" },
+      { t: "10:40:11", m: "Cache reconstruit (2,1 Go)" },
+    ],
+  },
+  {
+    id: "scoring",
+    name: "Usine Scoring",
+    role: "Notation des leads",
+    sprite: "/buildings/scoring-sprite.webp",
+    accent: "emerald",
+    status: "ACTIF",
+    progress: 91,
+    x: 1160,
+    y: 640,
+    scale: 0.96,
+    metrics: [
+      { label: "Score live", value: "873" },
+      { label: "Leads notés", value: "5 612" },
+      { label: "Modèle", value: "v3.4" },
+    ],
+    actions: ["Recalculer", "Exporter scores", "Ajuster le modèle"],
+    logs: [
+      { t: "10:42:22", m: "Batch noté · 128 leads (moy. 71)" },
+      { t: "10:41:59", m: "Seuil chaud relevé à 80" },
+      { t: "10:41:03", m: "Top lead transmis → Validation" },
+      { t: "10:40:40", m: "Modèle v3.4 chargé" },
+    ],
+  },
+  {
+    id: "validation",
+    name: "Poste Validation",
+    role: "Contrôle humain",
+    sprite: "/buildings/validation-sprite.webp",
+    accent: "amber",
+    status: "EN ATTENTE",
+    progress: 32,
+    x: 1560,
+    y: 440,
+    scale: 1.02,
+    metrics: [
+      { label: "En file", value: "47" },
+      { label: "Validés / jour", value: "318" },
+      { label: "SLA", value: "4 h" },
+    ],
+    actions: ["Valider le lot", "Rejeter", "Assigner un agent"],
+    logs: [
+      { t: "10:41:50", m: "47 dossiers en attente de revue" },
+      { t: "10:40:12", m: "Lot #2291 validé par A. Moreau" },
+      { t: "10:38:44", m: "2 dossiers rejetés (données manquantes)" },
+      { t: "10:37:09", m: "File priorisée par score décroissant" },
+    ],
+  },
+  {
+    id: "follow-up",
+    name: "Usine Follow-up",
+    role: "Relance & suivi",
+    sprite: "/buildings/follow-up-sprite.webp",
+    accent: "cyan",
+    status: "ACTIF",
+    progress: 57,
+    x: 1560,
+    y: 840,
+    scale: 0.98,
+    metrics: [
+      { label: "Relances / j", value: "2 040" },
+      { label: "Taux réponse", value: "23 %" },
+      { label: "Séquences", value: "12" },
+    ],
+    actions: ["Déclencher relance", "Suspendre séquence", "Voir réponses"],
+    logs: [
+      { t: "10:42:31", m: "Séquence 'J+3' envoyée · 210 contacts" },
+      { t: "10:41:25", m: "18 réponses positives détectées" },
+      { t: "10:40:08", m: "Webhook CRM synchronisé" },
+      { t: "10:39:14", m: "Séquence 'No-show' activée" },
+    ],
+  },
+];
+
+// Pipeline flow: order in which data travels between factories.
+export const CONNECTIONS = [
+  ["prospection", "analyse-site"],
+  ["analyse-site", "scoring"],
+  ["scoring", "validation"],
+  ["scoring", "follow-up"],
+];
