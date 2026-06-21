@@ -649,18 +649,46 @@ function MemoireArt({ accent = "#C77DFF" }) {
 // --------------------------------------------------------------------------
 const ART_BY_ID = {
   hq: HQArt,
-  prospection: ProspectionArt,
-  analyse: AnalyseArt,
-  scoring: ScoringArt,
+  // prospection, analyse, scoring, followup, validation: now rendered as
+  // imported sprite images (see SPRITE_BY_ID below), not as inline SVG.
   mail: MailArt,
-  validation: ValidationArt,
-  followup: FollowupArt,
   code: CodeArt,
   debug: DebugArt,
   memoire: MemoireArt,
 };
 
+// Sprite images for the 5 factories the user replaced via the sketch tool.
+// Files live in /app/frontend/public/buildings/ and are served directly by CRA.
+const SPRITE_BY_ID = {
+  prospection: "/buildings/prospection-sprite.webp",
+  analyse: "/buildings/analyse-site-sprite.webp",
+  scoring: "/buildings/scoring-sprite.webp",
+  followup: "/buildings/follow-up-sprite.webp",
+  validation: "/buildings/validation-sprite.webp",
+};
+
+const SPRITE_ALT = {
+  prospection: "Usine Prospection",
+  analyse: "Usine Analyse Site",
+  scoring: "Usine Scoring",
+  followup: "Usine Follow-up",
+  validation: "Poste Validation",
+};
+
+function FactorySprite({ id }) {
+  return (
+    <img
+      src={SPRITE_BY_ID[id]}
+      alt={SPRITE_ALT[id] || id}
+      draggable={false}
+      className="w-full h-full object-contain select-none"
+      style={{ imageRendering: "auto" }}
+    />
+  );
+}
+
 export default function FactoryArt({ id, accent }) {
+  if (SPRITE_BY_ID[id]) return <FactorySprite id={id} />;
   const Comp = ART_BY_ID[id];
   if (!Comp) return null;
   return <Comp accent={accent} />;
