@@ -1,40 +1,25 @@
-import { useState } from "react";
-import { Toaster } from "sonner";
-import { FACTORIES, CONNECTIONS } from "./data/factories";
-import { TopBar } from "./components/TopBar";
-import { IsoMap } from "./components/IsoMap";
-import { DetailPanel } from "./components/DetailPanel";
+import { USINES } from "./data/usines";
+import { Usine } from "./components/Usine";
 
 function App() {
-  const [selectedId, setSelectedId] = useState(null);
-  const selected = FACTORIES.find((f) => f.id === selectedId) || null;
-
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#05050a] text-white scanlines relative">
-      <TopBar factories={FACTORIES} />
+    <div className="min-h-screen w-full bg-[#07080d] text-white px-6 py-12 md:px-12">
+      <header className="max-w-6xl mx-auto mb-12">
+        <p className="font-mono text-[11px] tracking-[0.3em] uppercase text-white/40">
+          Modèles d'usines · composants réutilisables
+        </p>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-wide mt-2">
+          Usines
+        </h1>
+      </header>
 
-      <IsoMap
-        factories={FACTORIES}
-        connections={CONNECTIONS}
-        selectedId={selectedId}
-        onSelect={(id) => setSelectedId((p) => (p === id ? p : id))}
-      />
-
-      <DetailPanel factory={selected} onClose={() => setSelectedId(null)} />
-
-      <Toaster
-        theme="dark"
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: "rgba(10,10,20,0.92)",
-            border: "1px solid rgba(0,243,255,0.25)",
-            color: "#f3f4f6",
-            fontFamily: "IBM Plex Mono, monospace",
-            fontSize: "12px",
-          },
-        }}
-      />
+      <main className="max-w-6xl mx-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 justify-items-center">
+          {USINES.map((u) => (
+            <Usine key={u.id} usine={u} size={240} onClick={(x) => console.log("usine:", x.id)} />
+          ))}
+        </div>
+      </main>
     </div>
   );
 }
