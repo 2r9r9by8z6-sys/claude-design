@@ -1,0 +1,24 @@
+{
+  "summary": "Retest of NEXUS isometric dashboard frontend. The HIGH-priority zoom-controls bug from iteration_1 is RESOLVED: clicking map-zoom-in increases scale (0.78 -> 0.90 -> 1.02), map-zoom-out decreases it (1.02 -> 0.90 -> 0.78), and map-reset-view restores transform to translate(-360px,-180px) scale(0.78). All regression checks pass: each of the 5 buildings opens detail-panel with the correct name and status, detail-panel-close returns to detail-panel-empty, action-* buttons emit a sonner success toast (verified: 'Déclencher relance · Usine Follow-up'), and drag-pan on empty map area still changes the canvas translate. No console errors observed.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "IsoMap.jsx fix is correctly applied: `if (e.target.closest('button')) return;` precedes setPointerCapture, so zoom-control buttons receive their click. Logic order is sound (.building short-circuit before button check is also fine since buildings aren't <button>).",
+    "DetailPanel.jsx action testid now uses NFD normalization to strip accents (e.g. 'Déclencher relance' -> 'action-declencher-relance'). Verified by detecting 3 action-* buttons on Usine Follow-up.",
+    "Minor (non-blocking): IsoMap.jsx still uses document.getElementById('iso-viewport') in useEffect; a React ref would be safer if a second IsoMap instance is ever mounted, but not an issue today."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "N/A (skipped per request)", "frontend": "100% (7/7 acceptance criteria pass)" },
+  "test_credentials": "N/A - no auth",
+  "seed_data_creation": "None - static mock data in src/data/factories.js",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Zoom controls, building->panel selection, action toast, panel close, and drag pan are all verified working on the preview URL at 1920x800. Building names render uppercase via Tailwind; compare case-insensitively. Building 'validation' renders as 'Poste Validation' with status 'EN ATTENTE' (others are 'Usine X' with status 'ACTIF'). Initial canvas transform: translate(-50%, -50%) translate(-360px, -180px) scale(0.78).",
+  "rca of the issue": "Previously reported zoom-control bug RCA was correct: IsoMap.jsx onPointerDown called setPointerCapture on every non-.building pointerdown, redirecting the synthetic click for zoom buttons to the viewport. Fix in place at IsoMap.jsx line 17: `if (e.target.closest('button')) return;` short-circuits before setPointerCapture, allowing button onClick handlers to fire normally. Verified by reading inner canvas transform style before/after each zoom action."
+}

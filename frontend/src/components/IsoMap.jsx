@@ -14,6 +14,7 @@ export const IsoMap = ({ factories, connections, selectedId, onSelect }) => {
 
   const onPointerDown = (e) => {
     if (e.target.closest(".building")) return;
+    if (e.target.closest("button")) return;
     drag.current = { sx: e.clientX, sy: e.clientY, ox: offset.x, oy: offset.y };
     e.currentTarget.setPointerCapture(e.pointerId);
   };

@@ -105,7 +105,7 @@ export const DetailPanel = ({ factory, onClose }) => {
             {factory.actions.map((a) => (
               <button
                 key={a}
-                data-testid={`action-${a.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                data-testid={`action-${a.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}
                 onClick={() => toast.success(`${a} · ${factory.name}`, { description: "Commande envoyée à l'usine (simulation)." })}
                 className="group flex items-center justify-between px-4 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-sm text-white/80 transition-all hover:bg-white/[0.06]"
                 style={{ transitionProperty: "background-color, border-color, color" }}

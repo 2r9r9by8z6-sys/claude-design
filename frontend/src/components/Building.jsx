@@ -25,7 +25,7 @@ export const Building = ({ factory, selected, onSelect, baseWidth = 230 }) => {
       </div>
 
       {/* nameplate */}
-      <div className="flex flex-col items-center -mt-2 select-none">
+      <div className="flex flex-col items-center mt-2 select-none">
         <div
           className="plate px-3 py-1 rounded-md text-[11px] sm:text-xs font-semibold uppercase whitespace-nowrap backdrop-blur-sm"
           style={{
